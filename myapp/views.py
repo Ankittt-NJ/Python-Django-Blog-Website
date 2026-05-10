@@ -1,18 +1,23 @@
-from django.shortcuts import render,redirect
-from django.contrib.auth.models import User,auth
+from django.shortcuts import render, redirect
+from django.contrib.auth.models import User
+from django.contrib import auth, messages
 from django.contrib.auth import authenticate
-from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.utils import timezone
 from django.conf import settings
-from .models import *
+from django.db import models
+from .models import Comment, Post, LoginDetail
 
-from .models import Comment,Post
 # Create your views here.
 def index(request):
+    posts = Post.objects.all().order_by("-id")
+    top_posts = Post.objects.all().order_by("-likes")
+    recent_posts = Post.objects.all().order_by("-id")
+    
     return render(request,"index.html",{
-        'posts':Post.objects.filter(user_id=request.user.id).order_by("id").reverse(),
-        'top_posts':Post.objects.all().order_by("-likes"),
-        'recent_posts':Post.objects.all().order_by("-id"),
+        'posts': posts,
+        'top_posts': top_posts,
+        'recent_posts': recent_posts,
         'user':request.user,
         'media_url':settings.MEDIA_URL
     })
@@ -20,48 +25,82 @@ def index(request):
 
 def signup(request):
     if request.method == 'POST':
-        username = request.POST['username']
-        email = request.POST['email']
-        password = request.POST['password']
-        password2 = request.POST['password2']
-        
-        if password == password2:
-            if User.objects.filter(username=username).exists():
-                messages.info(request,"Username already Exists")
-                return redirect('signup')
-            if User.objects.filter(email=email).exists():
-                messages.info(request,"Email already Exists")
-                return redirect('signup')
-            else:
-                User.objects.create_user(username=username,email=email,password=password).save()
-                return redirect('signin')
-        else:
-            messages.info(request,"Password should match")
+        username = request.POST.get('username', '').strip()
+        email = request.POST.get('email', '').strip()
+        password = request.POST.get('password', '')
+        password2 = request.POST.get('password2', '')
+
+        if not username or not email or not password or not password2:
+            messages.error(request, 'All fields are required.')
             return redirect('signup')
-            
-    return render(request,"signup.html")
+
+        if password != password2:
+            messages.error(request, 'Passwords do not match.')
+            return redirect('signup')
+
+        if User.objects.filter(username=username).exists():
+            messages.error(request, 'Username already exists.')
+            return redirect('signup')
+
+        if User.objects.filter(email=email).exists():
+            messages.error(request, 'Email already exists.')
+            return redirect('signup')
+
+        user = User.objects.create_user(username=username, email=email, password=password)
+        LoginDetail.objects.create(user=user, username=username, email=email)
+        messages.success(request, 'Account created successfully. Please login.')
+        return redirect('signin')
+
+    return render(request, 'signup.html')
 
 def signin(request):
     if request.method == 'POST':
-        username = request.POST['username']
-        password = request.POST['password']
-        user = authenticate(request,username=username,password=password)
-        if user is not None:
-            auth.login(request,user)
-            return redirect("index")
-        else:
-            messages.info(request,'Username or Password is incorrect')
-            return redirect("signin")
-            
-    return render(request,"signin.html")
+        username = request.POST.get('username', '').strip()
+        password = request.POST.get('password', '')
 
-def logout(request):
+        if not username or not password:
+            messages.error(request, 'Username and password are required.')
+            return redirect('signin')
+
+        user = authenticate(request, username=username, password=password)
+        if user is not None:
+            auth.login(request, user)
+            LoginDetail.objects.update_or_create(
+                user=user,
+                defaults={
+                    'username': user.username,
+                    'email': user.email,
+                    'last_login_at': timezone.now(),
+                }
+            )
+            return redirect('index')
+
+        messages.error(request, 'Username or password is incorrect.')
+        return redirect('signin')
+
+    return render(request, 'signin.html')
+
+
+def logout_view(request):
     auth.logout(request)
     return redirect('index')
 
+
+def search(request):
+    query = request.GET.get('q', '')
+    posts = Post.objects.filter(
+        models.Q(postname__icontains=query) | 
+        models.Q(content__icontains=query)
+    ).distinct()
+    return render(request, 'search.html', {
+        'posts': posts,
+        'query': query,
+        'media_url': settings.MEDIA_URL
+    })
+
 def blog(request):
     return render(request,"blog.html",{
-            'posts':Post.objects.filter(user_id=request.user.id).order_by("id").reverse(),
+            'posts':Post.objects.all().order_by("-id"),
             'top_posts':Post.objects.all().order_by("-likes"),
             'recent_posts':Post.objects.all().order_by("-id"),
             'user':request.user,
@@ -71,23 +110,34 @@ def blog(request):
 def create(request):
     if request.method == 'POST':
         try:
-            postname = request.POST['postname']
-            content = request.POST['content']
-            category = request.POST['category']
-            image = request.FILES['image']
-            Post(postname=postname,content=content,category=category,image=image,user=request.user).save()
-        except:
-            print("Error")
+            postname = request.POST.get('postname')
+            content = request.POST.get('content')
+            image = request.FILES.get('image')
+            
+            post = Post(postname=postname, content=content, image=image, user=request.user)
+            post.save()
+        except Exception as e:
+            print("Error:", e)
         return redirect('index')
     else:
-        return render(request,"create.html")
+        return render(request, "create.html", {})
     
 def profile(request,id):
+    user = User.objects.get(id=id)
+    user_posts = Post.objects.filter(user=user)
+    total_posts = user_posts.count()
+    total_likes = sum(post.likes for post in user_posts if post.likes)
+    total_views = sum(post.view_count for post in user_posts)
+    total_comments = Comment.objects.filter(post__user=user).count()
     
     return render(request,'profile.html',{
-        'user':User.objects.get(id=id),
-        'posts':Post.objects.all(),
+        'user':user,
+        'posts':user_posts,
         'media_url':settings.MEDIA_URL,
+        'total_posts': total_posts,
+        'total_likes': total_likes,
+        'total_views': total_views,
+        'total_comments': total_comments,
     })
     
     
@@ -118,13 +168,28 @@ def increaselikes(request,id):
 def post(request,id):
     post = Post.objects.get(id=id)
     
+    # Increment view count
+    post.view_count += 1
+    post.save()
+    
+    # Generate Table of Contents
+    toc = []
+    lines = post.content.split('\n')
+    for line in lines:
+        if line.strip().startswith('#'):
+            level = len(line) - len(line.lstrip('#'))
+            text = line.strip('#').strip()
+            toc_id = text.lower().replace(' ', '-').replace('[^a-zA-Z0-9\-]', '')
+            toc.append({'id': toc_id, 'text': text, 'level': level})
+    
     return render(request,"post-details.html",{
         "user":request.user,
         'post':Post.objects.get(id=id),
         'recent_posts':Post.objects.all().order_by("-id"),
         'media_url':settings.MEDIA_URL,
         'comments':Comment.objects.filter(post_id = post.id),
-        'total_comments': len(Comment.objects.filter(post_id = post.id))
+        'total_comments': len(Comment.objects.filter(post_id = post.id)),
+        'toc': toc
     })
     
 def savecomment(request,id):
@@ -144,20 +209,18 @@ def editpost(request,id):
     post = Post.objects.get(id=id)
     if request.method == 'POST':
         try:
-            postname = request.POST['postname']
-            content = request.POST['content']
-            category = request.POST['category']
+            postname = request.POST.get('postname')
+            content = request.POST.get('content')
             
             post.postname = postname
             post.content = content
-            post.category = category
             post.save()
-        except:
-            print("Error")
+        except Exception as e:
+            print("Error:", e)
         return profile(request,request.user.id)
     
     return render(request,"postedit.html",{
-        'post':post
+        'post': post,
     })
     
 def deletepost(request,id):
