@@ -1,63 +1,104 @@
-<div align="center">
+# Django Blog Website
 
-  <h1 align="center">Python Django Blog Website</h1>
+A Django blog website with user authentication, blog post creation, image uploads, comments, likes, and search.
 
+## Project Overview
 
-A Blog application in Django contains all the features of a Blog site like login/register into the system, add blog post with title, description and image and edit or delete the blog post.
+This repository contains a Django-powered blog application using SQLite and local media uploads. The app includes a custom signup/signin flow, blog post management, comment functionality, and a responsive front-end.
 
+## Features
 
-  <a href="https://blogs-n2mq.onrender.com/"><strong>➥ Live Demo</strong></a>
+- User registration and login
+- Create, edit, and delete blog posts
+- Image upload for posts
+- Commenting on posts
+- Like posts
+- Search posts by title and content
+- User profile page
+- Local media and static asset handling
 
-</div>
+## Technology Stack
 
-<br />
+- Python
+- Django
+- SQLite
+- Pillow
+- django-allauth
+- Bootstrap for front-end layout
 
-## 📃 Description
+## Dependencies
 
+The application uses the packages defined in `requirements.txt`:
 
-Creating A Blog In Django has interactive UI design using which users can see what others are posting. It also has an admin panel through which all the blog posts and users can be managed.
+- `asgiref`
+- `django`
+- `Pillow`
+- `sqlparse`
+- `tzdata`
 
-<br>
-<br>
+## Installation
 
-![1](PREVIEW/IMG1.png)
-![2](PREVIEW/IMG2.png)
-![3](PREVIEW/IMG3.png)
-![4](PREVIEW/IMG4.png)
-![5](PREVIEW/IMG5.png)
-<br>
+1. Clone the repository:
 
+```powershell
+git clone https://github.com/Ankittt-NJ/Python-Django-Blog-Website.git
+cd "Python-Django-Blog-Website"
+```
 
-## Features 
+2. Create and activate a virtual environment:
 
-- **Manage Blog** :– In this feature includes the CRUD operation in a blog or content you create like adding, editing and deleting content of the blog
-- **Login System** :- In this feature the admin can login to the system and manage all the feature of the system.
-- **Blog** :- In this method which is the main method of the system.
-- **Media** :- In this method which you can found all the media that you are upload in the system.
-- **Template** :- In this method which is the design of the system that consist of HTML,CSS and JavaScript.
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
 
+3. Install dependencies:
 
+```powershell
+pip install -r requirements.txt
+```
 
-## 🚀 Setup/Installation Requirements
+4. Apply database migrations:
 
-To view the website, 
-* click [Python Django Blog Website](https://github.com/Ankittt-NJ/Python-Django-Blog-Website.git)
-or 
-* copy the link https://github.com/Ankittt-NJ/Python-Django-Blog-Website.git paste it to your browser and load it.  
+```powershell
+python manage.py makemigrations
+python manage.py migrate
+```
 
-## 🛠 Built With
+5. Run the development server:
 
-* HTML
-* CSS
-* JAVASCRIPT
-* PYTHON
-* DJANGO
-* DATABASE 
+```powershell
+python manage.py runserver
+```
 
-The system is built fully in Django Framework in back-end and HTML, CSS in front-end. It has full-featured user interface with all the functionalities
+6. Open the site:
 
+```text
+http://127.0.0.1:8000/
+```
 
-## ⭐️ Show your support 
+## Project Structure
 
-Give a ⭐️ if you like this project!
+- `myproject/` — Django settings, URL configuration, and WSGI/ASGI entry points
+- `myapp/` — app models, views, URL routes, and admin configuration
+- `templates/` — HTML page templates
+- `static/` — static CSS, JavaScript, and asset files
+- `media/` — uploaded image files
+- `db.sqlite3` — local SQLite database file
+
+## Database
+
+This project uses SQLite by default. No external database server is required for development.
+
+## Notes
+
+- The app is configured with `DEBUG = True` for local development.
+- Media files are served from `media/` during development.
+- If model changes are made, run `makemigrations` and `migrate` again.
+
+## GitHub Remote
+
+The repository is connected to the GitHub remote origin at:
+
+- `https://github.com/Ankittt-NJ/Python-Django-Blog-Website.git`
 
